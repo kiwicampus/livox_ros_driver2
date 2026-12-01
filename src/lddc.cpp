@@ -540,8 +540,9 @@ bool Lddc::CalibrateLivoxCb(std_srvs::srv::Trigger::Request::SharedPtr req, std_
     double livox_pitch = atan2((-accel_x), sqrt(accel_y * accel_y + accel_z * accel_z));
     double livox_roll =  atan2(accel_y, sqrt(accel_x * accel_x + accel_z * accel_z)); 
 
-    std::cout << "ROLL: " << livox_roll*57.2958 << std::endl;
-    std::cout << "PITCH: " << livox_pitch*57.2958 << std::endl;
+    const double livox_roll_deg = livox_roll * 57.2958;
+    const double livox_pitch_deg = livox_pitch * 57.2958;
+    DRIVER_INFO(*cur_node_, "Livox calibration: roll %.2f deg, pitch %.2f deg", livox_roll_deg, livox_pitch_deg);
     double livox__yaw = 0.0;
 
     tf2::Quaternion _Quaternion;
@@ -564,9 +565,16 @@ bool Lddc::CalibrateLivoxCb(std_srvs::srv::Trigger::Request::SharedPtr req, std_
 
     quaternion_vector_filled=false;
 
+    // The service response is what the caller reads; the return value is ignored by ROS 2
+    res->success = true;
+    res->message = "Livox calibrated: roll " + std::to_string(livox_roll_deg) + " deg, pitch " +
+                   std::to_string(livox_pitch_deg) + " deg";
     return true;
   }
   else{
+    DRIVER_WARN(*cur_node_, "Livox calibration requested but no Livox IMU samples were received yet");
+    res->success = false;
+    res->message = "No Livox IMU samples yet";
     return false;
   }
 }
